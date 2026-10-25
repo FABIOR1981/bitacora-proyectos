@@ -7,7 +7,7 @@ const FASES = {
 };
 
 const VERSION = '1.8.1';
-const API = '/.netlify/functions/bitacora';
+const API = '/api/bitacora';
 
 let densidad = (() => {
   try {
