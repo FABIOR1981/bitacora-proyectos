@@ -6,8 +6,8 @@ const FASES = {
   idea: 'Idea'
 };
 
-const VERSION = '2.0.0';
-const API = location.hostname.endsWith('.pages.dev') ? '/api/bitacora' : '/.netlify/functions/bitacora';
+const VERSION = '2.1.0';
+const API = '/api/bitacora';
 
 let densidad = (() => {
   try {
@@ -33,7 +33,6 @@ let verificador = '';
 let faseActiva = 'todas';
 let grupoActivo = 'todos';
 let admin = false;
-let enD1 = false;
 let clave = '';
 let acceso = '';
 let editId = null;
@@ -122,7 +121,6 @@ async function cargarProyectos() {
   
   const json = await respuesta.json();
   verificador = json.verificador || '';
-  enD1 = json.base === 'd1';
   datos = (json.proyectos || []).map(p => ({ 
     ...p, 
     nombre_fantasia: p.nombre_fantasia || p.nombre,
@@ -152,11 +150,9 @@ async function prepararProyecto({ repo, url, urlCifrado, ...resto }) {
 }
 
 async function guardarProyectos({ proyecto, borrar }) {
-  // D1 recibe solo el cambio; sin D1 se reescribe el JSON completo
-  let cambio;
-  if (!enD1) cambio = { datos: { verificador, proyectos: await Promise.all(datos.map(prepararProyecto)) } };
-  else if (borrar) cambio = { accion: 'borrar', id: borrar };
-  else cambio = { accion: 'guardar', proyecto: await prepararProyecto(proyecto) };
+  const cambio = borrar
+    ? { accion: 'borrar', id: borrar }
+    : { accion: 'guardar', proyecto: await prepararProyecto(proyecto) };
 
   const respuesta = await fetch(API, {
     method: 'POST',
@@ -277,7 +273,7 @@ botonExportar.onclick = async () => {
 
 function actualizarModoUI() {
   $('#nuevo').hidden = !admin;
-  botonExportar.hidden = !(admin && enD1);
+  botonExportar.hidden = !admin;
   const botonLlave = $('#llave');
   botonLlave.innerHTML = admin ? ICONOS.unlock + ' Salir' : ICONOS.lock + ' Admin';
   botonLlave.classList.toggle('on', admin);
@@ -355,7 +351,7 @@ $('#fClave').onsubmit = async e => {
   e.preventDefault();
   const password = $('#pw').value.trim();
   if (!verificador) {
-    $('#avClave').textContent = 'Falta el verificador en el JSON. Recargá con Ctrl+F5.';
+    $('#avClave').textContent = 'Falta el verificador en la base. Recargá con Ctrl+F5.';
     return;
   }
   $('#avClave').textContent = 'Verificando…';
@@ -493,7 +489,7 @@ $('#fEntrada').onsubmit = async e => {
     $('#dEntrada').close();
   } catch (err) {
     acceso = '';
-    $('#avEntrada').textContent = err.message === '401' ? 'Contraseña incorrecta.' : 'No se pudo leer el JSON de GitHub.';
+    $('#avEntrada').textContent = err.message === '401' ? 'Contraseña incorrecta.' : 'No se pudo leer la base de datos.';
   }
 };
 

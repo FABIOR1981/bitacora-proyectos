@@ -1,9 +1,7 @@
-// Cloudflare Pages Function: único lugar que conoce el token de GitHub.
-// Secretos: GITHUB_TOKEN_BASE_DATOS, CLAVE_ADMIN, GITHUB_TOKEN_DOCUMENTACION_CENTRAL (opcionales GITHUB_REPO, DOCS_REPO)
+// Datos en D1 (enlace DB). GitHub se usa solo para leer documentos.
+// Secretos: CLAVE_ADMIN y GITHUB_TOKEN_DOCUMENTACION_CENTRAL (si falta, GITHUB_TOKEN_BASE_DATOS)
 import * as base from '../_comun/base.js';
 
-const RUTA = 'bitacora/proyectos.json';
-const RAMA = 'main';
 const MIME = { pdf: 'application/pdf' };
 const MAX_BYTES = 4 * 1024 * 1024;
 const VIGENCIA_ENLACE = 15 * 60;
@@ -13,19 +11,15 @@ const esPdf = n => /\.pdf$/i.test(String(n || ''));
 const esMd = n => /\.md$/i.test(String(n || ''));
 const texto = new TextEncoder();
 const rutaUrl = ruta => ruta.split('/').map(encodeURIComponent).join('/');
-const repoDatos = env => env.GITHUB_REPO || 'FABIOR1981/bd';
 const repoDocs = env => env.DOCS_REPO || 'FABIOR1981/documentacion-central';
 
-const cab = (env, x = {}) => ({ Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + env.GITHUB_TOKEN_BASE_DATOS, 'User-Agent': 'bitacora', ...x });
-const cabDocs = (env, x = {}) => cab(env, { Authorization: 'Bearer ' + (env.GITHUB_TOKEN_DOCUMENTACION_CENTRAL || env.GITHUB_TOKEN_BASE_DATOS), ...x });
+const cabDocs = (env, x = {}) => ({
+  Accept: 'application/vnd.github+json',
+  Authorization: 'Bearer ' + (env.GITHUB_TOKEN_DOCUMENTACION_CENTRAL || env.GITHUB_TOKEN_BASE_DATOS),
+  'User-Agent': 'bitacora',
+  ...x
+});
 const resp = (status, o) => new Response(typeof o === 'string' ? o : JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
-
-const aBase64 = cadena => {
-  let binario = '';
-  for (const b of texto.encode(cadena)) binario += String.fromCharCode(b);
-  return btoa(binario);
-};
-const deBase64 = b64 => new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\s/g, '')), c => c.charCodeAt(0)));
 
 // Comparación en tiempo constante
 const igual = (a, b) => {
@@ -121,43 +115,17 @@ export async function onRequest({ request, env }) {
       return await leer(env, cuerpo.ruta, 'attachment');
     }
 
-    const api = `https://api.github.com/repos/${repoDatos(env)}/contents/${RUTA}`;
-
-    // Con la base D1 enlazada, el JSON de GitHub solo se usa para la importación inicial
-    if (env.DB) {
-      if (cuerpo.accion === 'listar') {
-        await base.preparar(env.DB, async () => {
-          const r = await fetch(`${api}?ref=${RAMA}`, { headers: cab(env, { Accept: 'application/vnd.github.raw+json' }) });
-          if (!r.ok) throw new Error('GitHub respondió ' + r.status);
-          return r.json();
-        });
-        return resp(200, await base.listar(env.DB));
-      }
-      if (cuerpo.accion === 'guardar' && cuerpo.proyecto?.id && cuerpo.proyecto.nombre) {
-        await base.guardar(env.DB, cuerpo.proyecto);
-        return resp(200, { ok: true });
-      }
-      if (cuerpo.accion === 'borrar' && cuerpo.id) {
-        await base.borrar(env.DB, cuerpo.id);
-        return resp(200, { ok: true });
-      }
-      return resp(400, { error: 'Datos inválidos' });
+    if (!env.DB) return resp(500, { error: 'Falta enlazar la base D1 (DB)' });
+    if (cuerpo.accion === 'listar') return resp(200, await base.listar(env.DB));
+    if (cuerpo.accion === 'guardar' && cuerpo.proyecto?.id && cuerpo.proyecto.nombre) {
+      await base.guardar(env.DB, cuerpo.proyecto);
+      return resp(200, { ok: true });
     }
-
-    const meta = await fetch(`${api}?ref=${RAMA}`, { headers: cab(env) });
-    if (!meta.ok) return resp(502, { error: 'GitHub respondió ' + meta.status });
-    const m = await meta.json();
-    if (cuerpo.accion === 'listar') return resp(200, deBase64(m.content));
-
-    const { datos } = cuerpo;
-    if (!datos || !Array.isArray(datos.proyectos)) return resp(400, { error: 'Datos inválidos' });
-
-    const put = await fetch(api, {
-      method: 'PUT', headers: cab(env, { 'Content-Type': 'application/json' }),
-      body: JSON.stringify({ message: 'bitacora: actualizar proyectos', content: aBase64(JSON.stringify(datos, null, 2)), sha: m.sha, branch: RAMA })
-    });
-    if (!put.ok) return resp(502, { error: 'No se pudo guardar (GitHub ' + put.status + ')' });
-    return resp(200, { ok: true });
+    if (cuerpo.accion === 'borrar' && cuerpo.id) {
+      await base.borrar(env.DB, cuerpo.id);
+      return resp(200, { ok: true });
+    }
+    return resp(400, { error: 'Datos inválidos' });
   } catch {
     return resp(500, { error: 'Error del servidor' });
   }
