@@ -6,15 +6,15 @@ const FASES = {
   idea: 'Idea'
 };
 
-const VERSION = '2.2.0';
+const VERSION = '2.3.0';
 const API = '/api/bitacora';
 
 let densidad = (() => {
   try {
     const d = localStorage.getItem('densidad');
-    return d === 'b' ? 'b' : 'a';
+    return d === 'a' || d === 'b' ? d : 'c';
   } catch (e) {
-    return 'a';
+    return 'c';
   }
 })();
 
@@ -194,8 +194,9 @@ function actualizarFiltros() {
   // Filtros de Grupos (Ecosistemas) ordenados alfabéticamente
   const listaGrupos = [...new Set(datos.map(p => p.grupo || 'Otros proyectos'))].sort((a, b) => a.localeCompare(b, 'es'));
   $('#filtrosGrupos').innerHTML = ['todos', ...listaGrupos]
-    .map(g => `<button class="chip" data-g="${g}" aria-pressed="${g === grupoActivo}">${g === 'todos' ? '📁 Todos los grupos' : '📁 ' + g}</button>`)
+    .map(g => `<option value="${escaparHTML(g)}">${g === 'todos' ? 'Todos los grupos' : escaparHTML(g)}</option>`)
     .join('');
+  $('#filtrosGrupos').value = grupoActivo;
 }
 
 const obtenerIndiceFase = fase => {
@@ -221,7 +222,7 @@ function renderizarTarjeta(p, i) {
     <h2>${escaparHTML(obtenerNombreVisible(p))}</h2>
     <p class="desc">${escaparHTML(p.descripcion)}</p>
     <div class="links${admin ? ' admin' : ''}">
-      ${sitioURL ? `<a href="${sitioURL}" target="_blank" rel="noopener">${ICONOS.ext}<em class="t">Sitio</em></a>` : '<span>sin URL</span>'}
+      ${sitioURL ? `<a href="${sitioURL}" target="_blank" rel="noopener">${ICONOS.ext}<em class="t">Sitio</em></a>` : ''}
       ${admin ? (repoURL ? `<a href="${repoURL}" target="_blank" rel="noopener">${ICONOS.repo}<em class="t">Repo</em></a>` : '<span>sin repo</span>') : ''}
       ${p.nombre ? `<button data-docs="${escaparHTML(p.id)}">${ICONOS.doc}<em class="t">Docs</em></button>` : ''}
       ${admin ? `<button data-ed="${escaparHTML(p.id)}">${ICONOS.edit}<em class="t">Editar</em></button>` : ''}
@@ -259,7 +260,7 @@ function pintarProyectos() {
       const listaProyectos = grupos[nombreGrupo];
       return `
       <div class="seccion-grupo">
-        <h3>📁 ${escaparHTML(nombreGrupo)} <span class="contador">${listaProyectos.length} ${listaProyectos.length === 1 ? 'proyecto' : 'proyectos'}</span></h3>
+        <h3>${escaparHTML(nombreGrupo)} <span class="contador">${listaProyectos.length} ${listaProyectos.length === 1 ? 'proyecto' : 'proyectos'}</span></h3>
         <div class="grid" data-dens="${densidad}">
           ${listaProyectos.map((p, i) => renderizarTarjeta(p, i)).join('')}
         </div>
@@ -311,18 +312,15 @@ $('#filtrosFases').onclick = e => {
   pintarProyectos();
 };
 
-$('#filtrosGrupos').onclick = e => {
-  const chip = e.target.closest('.chip');
-  if (!chip) return;
-  grupoActivo = chip.dataset.g;
-  actualizarFiltros();
+$('#filtrosGrupos').onchange = e => {
+  grupoActivo = e.target.value;
   pintarProyectos();
 };
 
 $('#buscar').oninput = pintarProyectos;
 
 $('#densidad').onchange = e => {
-  densidad = e.target.value === 'b' ? 'b' : 'a';
+  densidad = e.target.value;
   try { localStorage.setItem('densidad', densidad); } catch (err) {}
   aplicarDensidad();
   pintarProyectos();

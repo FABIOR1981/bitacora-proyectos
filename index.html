@@ -21,15 +21,15 @@
     <button class="btn" id="nuevo" hidden>+ Nuevo</button>
     <button class="btn" id="llave" aria-pressed="false">Admin</button>
     <select id="agrupacion" aria-label="Modo de vista"><option value="secciones">Vista por Secciones</option><option value="plana">Vista Plana</option></select>
-    <select id="densidad" aria-label="Densidad de tarjetas"><option value="a">A · Compacta</option><option value="b">B · Mini</option></select>
+    <select id="densidad" aria-label="Densidad de tarjetas"><option value="c">Lista</option><option value="a">A · Compacta</option><option value="b">B · Mini</option></select>
     <button class="btn" id="tema"></button>
   </div>
 </header>
 <div class="barra">
   <input id="buscar" type="search" placeholder="Buscar proyecto…" aria-label="Buscar proyecto">
+  <select id="filtrosGrupos" aria-label="Grupo"></select>
   <select id="orden" aria-label="Ordenar por"><option value="nombre:1">Nombre (asc)</option><option value="nombre:-1">Nombre (desc)</option><option value="estado:1">Estado (asc)</option><option value="estado:-1">Estado (desc)</option></select>
   <div id="filtrosFases" class="filtros-grupo"></div>
-  <div id="filtrosGrupos" class="filtros-grupo"></div>
 </div>
 <div id="contenedorPrincipal" aria-live="polite"></div>
 <p class="pie" id="version"></p>

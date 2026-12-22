@@ -592,3 +592,40 @@ dialog h2 {
   .grid[data-dens=b] .links span:not(.bloq) { display: none; }
   .grid[data-dens=b] .t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0px, 0px, 0px, 0px); white-space: nowrap; }
 }
+#filtrosGrupos {
+  width: auto;
+  border-radius: 99px;
+  padding: 8px 14px;
+  font: 600 0.8rem var(--fh);
+  cursor: pointer;
+}
+
+.grid[data-dens=c] { grid-template-columns: 1fr; gap: 0px; background: var(--sf); border: 1px solid var(--bd); border-radius: 14px; overflow: hidden; }
+.grid[data-dens=c] .card { display: grid; grid-template-columns: 140px minmax(0px, 1fr) auto; grid-template-areas: "f n l" "f d l"; align-items: center; gap: 2px 14px; padding: 10px 16px; border: 0px; border-radius: 0px; box-shadow: none; animation: none; background: none; }
+.grid[data-dens=c] .card + .card { border-top: 1px solid var(--bd); }
+.grid[data-dens=c] .card:hover { transform: none; background: color-mix(in srgb, var(--tx) 4%, transparent); }
+.grid[data-dens=c] .fase { grid-area: f; flex-wrap: wrap; }
+.grid[data-dens=c] h2 { grid-area: n; font-size: 1rem; }
+.grid[data-dens=c] .desc { grid-area: d; font-size: 0.82rem; -webkit-line-clamp: 1; line-clamp: 1; }
+.grid[data-dens=c] .links { grid-area: l; justify-content: flex-end; flex-wrap: nowrap; }
+.grid[data-dens=c] .links a, .grid[data-dens=c] .links button, .grid[data-dens=c] .links span { flex: none; }
+
+@media (max-width: 720px) {
+  .filtros-grupo { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  #filtrosGrupos { width: 100%; font-size: 16px; }
+  .grid[data-dens=c] .card { grid-template-columns: 10px minmax(0px, 1fr) auto; grid-template-areas: "f n l"; gap: 10px; padding: 8px 12px; }
+  .grid[data-dens=c] .fase .t, .grid[data-dens=c] .desc { display: none; }
+  .grid[data-dens=c] h2 { font-size: 0.95rem; }
+  .grid[data-dens=c] .links .t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .grid[data-dens=c] .links a, .grid[data-dens=c] .links button { min-width: 40px; justify-content: center; padding: 6px; }
+  .seccion-grupo { margin-bottom: 24px; }
+}
+
+@media (max-width: 720px) {
+  .grid[data-dens=c] .fase .aviso { display: none; }
+  .grid[data-dens=c] .card:has(.fase .aviso) h2::after { content: 'Repo no encontrado'; display: block; font: 400 0.72rem var(--fm); color: #dc2626; }
+}
+
+.grid[data-dens=c] .fase em { flex: 1 1 0px; min-width: 0px; }
+.grid[data-dens=c] .fase em .i { display: inline; vertical-align: -2px; }
+.grid[data-dens=c] .fase .aviso { flex-basis: 100%; min-height: 0px; }
