@@ -6,8 +6,8 @@ const FASES = {
   idea: 'Idea'
 };
 
-const VERSION = '1.9.1';
-const API = /\.(workers|pages)\.dev$/.test(location.hostname) ? '/api/bitacora' : '/.netlify/functions/bitacora';
+const VERSION = '1.9.0';
+const API = location.hostname.endsWith('.pages.dev') ? '/api/bitacora' : '/.netlify/functions/bitacora';
 
 let densidad = (() => {
   try {

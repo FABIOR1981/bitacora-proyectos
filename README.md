@@ -41,9 +41,9 @@ Configurar estas variables de entorno en Netlify:
 | `GITHUB_TOKEN_DOCUMENTACION_CENTRAL` | Token de GitHub con permiso de lectura sobre `FABIOR1981/documentacion-central`, de donde el botón **Docs** toma la documentación de cada proyecto (`<repo>/documentacion/`). Si no está, se usa `GITHUB_TOKEN`. |
 | `GITHUB_REPO` | Opcional. Repositorio donde está el JSON. Si no se define, se usa `FABIOR1981/bd`. |
 
-## Publicación en Cloudflare Workers
+## Publicación en Cloudflare Pages
 
-Worker conectado a este repositorio (`wrangler.jsonc`), sin comando de build y con `npx wrangler deploy` como comando de despliegue. Se cargan los mismos secretos que en Netlify (el token de datos es `GITHUB_TOKEN_BASE_DATOS`).
+Proyecto de Pages conectado a este repositorio, sin comando de build y con la raíz como carpeta de salida. Se cargan los mismos secretos que en Netlify (el token de datos es `GITHUB_TOKEN_BASE_DATOS`). La función es `functions/api/bitacora.js`.
 
 ## Estructura
 
