@@ -1,0 +1,10 @@
+.git
+.wrangler
+node_modules
+netlify
+functions
+cloudflare
+documentacion
+wrangler.jsonc
+.assetsignore
+README.md
