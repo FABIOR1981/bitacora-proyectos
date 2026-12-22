@@ -1,5 +1,7 @@
 // Cloudflare Pages Function: único lugar que conoce el token de GitHub.
 // Secretos: GITHUB_TOKEN_BASE_DATOS, CLAVE_ADMIN, GITHUB_TOKEN_DOCUMENTACION_CENTRAL (opcionales GITHUB_REPO, DOCS_REPO)
+import * as base from '../_comun/base.js';
+
 const RUTA = 'bitacora/proyectos.json';
 const RAMA = 'main';
 const MIME = { pdf: 'application/pdf' };
@@ -120,6 +122,28 @@ export async function onRequest({ request, env }) {
     }
 
     const api = `https://api.github.com/repos/${repoDatos(env)}/contents/${RUTA}`;
+
+    // Con la base D1 enlazada, el JSON de GitHub solo se usa para la importación inicial
+    if (env.DB) {
+      if (cuerpo.accion === 'listar') {
+        await base.preparar(env.DB, async () => {
+          const r = await fetch(`${api}?ref=${RAMA}`, { headers: cab(env, { Accept: 'application/vnd.github.raw+json' }) });
+          if (!r.ok) throw new Error('GitHub respondió ' + r.status);
+          return r.json();
+        });
+        return resp(200, await base.listar(env.DB));
+      }
+      if (cuerpo.accion === 'guardar' && cuerpo.proyecto?.id && cuerpo.proyecto.nombre) {
+        await base.guardar(env.DB, cuerpo.proyecto);
+        return resp(200, { ok: true });
+      }
+      if (cuerpo.accion === 'borrar' && cuerpo.id) {
+        await base.borrar(env.DB, cuerpo.id);
+        return resp(200, { ok: true });
+      }
+      return resp(400, { error: 'Datos inválidos' });
+    }
+
     const meta = await fetch(`${api}?ref=${RAMA}`, { headers: cab(env) });
     if (!meta.ok) return resp(502, { error: 'GitHub respondió ' + meta.status });
     const m = await meta.json();

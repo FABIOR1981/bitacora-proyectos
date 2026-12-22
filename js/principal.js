@@ -6,7 +6,7 @@ const FASES = {
   idea: 'Idea'
 };
 
-const VERSION = '1.9.2';
+const VERSION = '2.0.0';
 const API = location.hostname.endsWith('.pages.dev') ? '/api/bitacora' : '/.netlify/functions/bitacora';
 
 let densidad = (() => {
@@ -33,6 +33,7 @@ let verificador = '';
 let faseActiva = 'todas';
 let grupoActivo = 'todos';
 let admin = false;
+let enD1 = false;
 let clave = '';
 let acceso = '';
 let editId = null;
@@ -121,6 +122,7 @@ async function cargarProyectos() {
   
   const json = await respuesta.json();
   verificador = json.verificador || '';
+  enD1 = json.base === 'd1';
   datos = (json.proyectos || []).map(p => ({ 
     ...p, 
     nombre_fantasia: p.nombre_fantasia || p.nombre,
@@ -136,25 +138,30 @@ async function cargarProyectos() {
   }));
 }
 
-async function guardarProyectos() {
-  const proyectosLimpios = await Promise.all(datos.map(async p => {
-    const { repo, url, urlCifrado, ...resto } = p;
-    resto.repoCifrado = repo ? await cifrarTexto(repo, clave) : '';
-    resto.docs = extraerRepo(repo);
-    
-    if (p.fase === 'produccion' && url) {
-      resto.urlCifrado = await cifrarTexto(url, clave);
-      resto.url = '';
-    } else {
-      resto.url = url || '';
-    }
-    return resto;
-  }));
+async function prepararProyecto({ repo, url, urlCifrado, ...resto }) {
+  resto.repoCifrado = repo ? await cifrarTexto(repo, clave) : '';
+  resto.docs = extraerRepo(repo);
+
+  if (resto.fase === 'produccion' && url) {
+    resto.urlCifrado = await cifrarTexto(url, clave);
+    resto.url = '';
+  } else {
+    resto.url = url || '';
+  }
+  return resto;
+}
+
+async function guardarProyectos({ proyecto, borrar }) {
+  // D1 recibe solo el cambio; sin D1 se reescribe el JSON completo
+  let cambio;
+  if (!enD1) cambio = { datos: { verificador, proyectos: await Promise.all(datos.map(prepararProyecto)) } };
+  else if (borrar) cambio = { accion: 'borrar', id: borrar };
+  else cambio = { accion: 'guardar', proyecto: await prepararProyecto(proyecto) };
 
   const respuesta = await fetch(API, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ clave, datos: { verificador, proyectos: proyectosLimpios } })
+    body: JSON.stringify({ clave, ...cambio })
   });
 
   if (!respuesta.ok) {
@@ -255,8 +262,22 @@ function pintarProyectos() {
   $('#resumen').textContent = `${datos.length} proyectos · ${enProduccion} en producción${admin ? ' · modo admin' : ''}`;
 }
 
+// Se crea acá para no depender de que el index.html en caché ya lo tenga
+const botonExportar = Object.assign(document.createElement('button'), { className: 'btn', textContent: 'Exportar', hidden: true });
+$('#llave').before(botonExportar);
+botonExportar.onclick = async () => {
+  const respuesta = await apiPeticion({ accion: 'listar' });
+  if (!respuesta.ok) return mostrarToast('No se pudo exportar');
+  const enlace = document.createElement('a');
+  enlace.href = URL.createObjectURL(new Blob([JSON.stringify(await respuesta.json(), null, 2)], { type: 'application/json' }));
+  enlace.download = `bitacora-${new Date().toISOString().slice(0, 10)}.json`;
+  enlace.click();
+  URL.revokeObjectURL(enlace.href);
+};
+
 function actualizarModoUI() {
   $('#nuevo').hidden = !admin;
+  botonExportar.hidden = !(admin && enD1);
   const botonLlave = $('#llave');
   botonLlave.innerHTML = admin ? ICONOS.unlock + ' Salir' : ICONOS.lock + ' Admin';
   botonLlave.classList.toggle('on', admin);
@@ -405,7 +426,7 @@ $('#bEd').onclick = async () => {
   const copiaDatos = [...datos];
   datos = datos.filter(p => p.id !== editId);
   try {
-    await guardarProyectos();
+    await guardarProyectos({ borrar: editId });
     $('#dEd').close();
     mostrarToast('Proyecto borrado');
     actualizarModoUI();
@@ -442,9 +463,9 @@ $('#fEd').onsubmit = async e => {
   datos = editId ? datos.map(p => p.id === editId ? nuevoProyecto : p) : [nuevoProyecto, ...datos];
   
   try {
-    await guardarProyectos();
+    await guardarProyectos({ proyecto: nuevoProyecto });
     $('#dEd').close();
-    mostrarToast('Guardado en GitHub');
+    mostrarToast('Guardado');
     actualizarModoUI();
   } catch (err) {
     datos = copiaDatos;

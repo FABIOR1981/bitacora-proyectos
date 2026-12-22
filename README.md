@@ -45,6 +45,10 @@ Configurar estas variables de entorno en Netlify:
 
 Proyecto de Pages conectado a este repositorio, sin comando de build y con la raíz como carpeta de salida. Se cargan los mismos secretos que en Netlify (el token de datos es `GITHUB_TOKEN_BASE_DATOS`). La función es `functions/api/bitacora.js`.
 
+## Base de datos D1
+
+Si el proyecto de Pages tiene una base D1 enlazada con el nombre `DB`, los datos se guardan ahí (`functions/_comun/base.js`). La primera vez que se abre crea las tablas e importa `bitacora/proyectos.json`. Sin el enlace, se sigue usando el JSON de GitHub. El botón **Exportar** (modo admin) descarga un respaldo.
+
 ## Estructura
 
 ```
