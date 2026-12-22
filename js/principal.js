@@ -6,7 +6,7 @@ const FASES = {
   idea: 'Idea'
 };
 
-const VERSION = '1.8.1';
+const VERSION = '1.8.2';
 const API = '/.netlify/functions/bitacora';
 
 let densidad = (() => {
@@ -342,7 +342,8 @@ $('#fClave').onsubmit = async e => {
     await descifrarTexto(verificador, password);
     clave = password;
     await Promise.all(datos.map(async p => {
-      p.repo = p.repoCifrado ? await descifrarTexto(p.repoCifrado, password) : '';
+      // Las altas cargadas a mano no traen repoCifrado: sin esto, al guardar se pierde docs
+      p.repo = p.repoCifrado ? await descifrarTexto(p.repoCifrado, password) : p.docs ? 'https://github.com/' + p.docs : '';
       if (p.urlCifrado) p.url = await descifrarTexto(p.urlCifrado, password);
     }));
     admin = true;
