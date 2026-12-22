@@ -28,7 +28,7 @@ El manual de usuario está en [documentacion-central](https://github.com/FABIOR1
 
 - El frontend es HTML, CSS y JavaScript, sin build.
 - Los datos están en Cloudflare D1, enlazada al proyecto de Pages con el nombre `DB` (`db/esquema.sql`).
-- La función `functions/api/bitacora.js` verifica la contraseña antes de leer o guardar. GitHub se usa solo para leer los documentos de `documentacion-central`.
+- La función `functions/api/bitacora.js` verifica la contraseña antes de leer o guardar. GitHub se usa para leer los documentos de `documentacion-central` y, en modo Admin, para avisar qué repos ya no existen (la tarjeta muestra "Repo no encontrado"; no se borra nada).
 
 ## Publicación en Cloudflare Pages
 
@@ -38,6 +38,7 @@ Proyecto de Pages conectado a este repositorio, sin comando de build y con la ra
 |---|---|
 | `CLAVE_ADMIN` | Contraseña de acceso. |
 | `GITHUB_TOKEN_DOCUMENTACION_CENTRAL` | Lectura de `documentacion-central`. Si no está, se usa `GITHUB_TOKEN_BASE_DATOS`. |
+| `GITHUB_TOKEN_REPOS` | Opcional. Token con permiso Metadata (lectura) sobre todos los repos, para detectar los eliminados o renombrados. Sin él no se revisa. |
 
 ## Estructura
 

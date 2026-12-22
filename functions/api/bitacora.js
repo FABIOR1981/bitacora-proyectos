@@ -1,5 +1,6 @@
-// Datos en D1 (enlace DB). GitHub se usa solo para leer documentos.
+// Datos en D1 (enlace DB). GitHub se usa para leer documentos y saber qué repos existen.
 // Secretos: CLAVE_ADMIN y GITHUB_TOKEN_DOCUMENTACION_CENTRAL (si falta, GITHUB_TOKEN_BASE_DATOS)
+// Opcional: GITHUB_TOKEN_REPOS (solo Metadata, todos los repos) para avisar los que ya no están
 import * as base from '../_comun/base.js';
 
 const MIME = { pdf: 'application/pdf' };
@@ -80,6 +81,19 @@ async function listar(env, repo) {
   }
 }
 
+// Sin token propio no se revisa: uno limitado daría por borrados los repos privados
+async function repos(env) {
+  if (!env.GITHUB_TOKEN_REPOS) return resp(200, { repos: null });
+  const nombres = [];
+  for (let pagina = 1; ; pagina++) {
+    const r = await fetch(`https://api.github.com/user/repos?affiliation=owner&per_page=100&page=${pagina}`, { headers: cabDocs(env, { Authorization: 'Bearer ' + env.GITHUB_TOKEN_REPOS }) });
+    if (!r.ok) return resp(502, { error: 'GitHub respondió ' + r.status + ' al listar los repos' });
+    const lote = await r.json();
+    nombres.push(...lote.map(x => x.full_name.toLowerCase()));
+    if (lote.length < 100) return resp(200, { repos: nombres });
+  }
+}
+
 async function leer(env, ruta, disposicion) {
   const r = await fetch(`https://api.github.com/repos/${repoDocs(env)}/contents/${rutaUrl(ruta)}`, { headers: cabDocs(env, { Accept: 'application/vnd.github.raw+json' }) });
   if (!r.ok) return resp(502, { error: 'No se pudo leer el archivo (GitHub ' + r.status + ')' });
@@ -107,6 +121,8 @@ export async function onRequest({ request, env }) {
 
     const cuerpo = await request.json();
     if (!env.CLAVE_ADMIN || !igual(cuerpo.clave || '', env.CLAVE_ADMIN)) return resp(401, { error: 'Clave inválida' });
+
+    if (cuerpo.accion === 'repos') return await repos(env);
 
     if (cuerpo.accion === 'docs' || cuerpo.accion === 'bajar') {
       if (!repoOk(cuerpo.repo)) return resp(400, { error: 'Repositorio inválido' });

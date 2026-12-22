@@ -6,7 +6,7 @@ const FASES = {
   idea: 'Idea'
 };
 
-const VERSION = '2.1.0';
+const VERSION = '2.2.0';
 const API = '/api/bitacora';
 
 let densidad = (() => {
@@ -37,6 +37,7 @@ let clave = '';
 let acceso = '';
 let editId = null;
 let nombreFantasiaEditada = false;
+let reposGitHub = null;
 
 const $ = selector => document.querySelector(selector);
 const escaparHTML = texto => String(texto ?? '').replace(/[&<>"']/g, caracter => ({
@@ -166,6 +167,22 @@ async function guardarProyectos({ proyecto, borrar }) {
   }
 }
 
+const sinRepo = p => {
+  const repo = extraerRepo(p.repo).replace(/\.git$/, '').toLowerCase();
+  return !!reposGitHub && repo.startsWith('fabior1981/') && !reposGitHub.has(repo);
+};
+
+async function revisarRepos() {
+  const respuesta = await apiPeticion({ accion: 'repos' });
+  const json = await respuesta.json();
+  if (!respuesta.ok) return mostrarToast(json.error || 'No se pudieron revisar los repos');
+  if (!admin || !json.repos) return;
+  reposGitHub = new Set(json.repos);
+  pintarProyectos();
+  const faltan = datos.filter(sinRepo).length;
+  if (faltan) mostrarToast(faltan === 1 ? '1 repo no encontrado' : faltan + ' repos no encontrados');
+}
+
 function actualizarFiltros() {
   // Filtros de Fases
   const contarFase = fase => fase === 'todas' ? datos.length : datos.filter(p => p.fase === fase).length;
@@ -200,7 +217,7 @@ function renderizarTarjeta(p, i) {
   const sitioURL = validarURLSegura(p.url);
   
   return `<article class="card" title="${escaparHTML(p.descripcion)}" style="--c:var(--${escaparHTML(p.fase)},var(--mu));animation-delay:${i * 30}ms">
-    <span class="fase" title="${escaparHTML(FASES[p.fase] || p.fase)}"><i></i><em class="t">${escaparHTML(FASES[p.fase] || p.fase)}${p.privado && admin ? ` · ${ICONOS.lock} privado` : ''}</em></span>
+    <span class="fase" title="${escaparHTML(FASES[p.fase] || p.fase)}"><i></i><em class="t">${escaparHTML(FASES[p.fase] || p.fase)}${p.privado && admin ? ` · ${ICONOS.lock} privado` : ''}</em>${admin && sinRepo(p) ? '<b class="aviso">Repo no encontrado</b>' : ''}</span>
     <h2>${escaparHTML(obtenerNombreVisible(p))}</h2>
     <p class="desc">${escaparHTML(p.descripcion)}</p>
     <div class="links${admin ? ' admin' : ''}">
@@ -337,6 +354,7 @@ $('#llave').onclick = () => {
   if (admin) {
     admin = false;
     clave = '';
+    reposGitHub = null;
     actualizarModoUI();
     cargarProyectos().catch(() => {}).then(actualizarModoUI);
     return;
@@ -366,6 +384,7 @@ $('#fClave').onsubmit = async e => {
     admin = true;
     $('#dClave').close();
     actualizarModoUI();
+    revisarRepos().catch(() => mostrarToast('No se pudieron revisar los repos'));
   } catch (err) {
     $('#avClave').textContent = 'Contraseña incorrecta.';
   }
